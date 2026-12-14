@@ -7,8 +7,8 @@ get_codename() {
 }
 
 directory_check() {
-	echo "Checking for "$BACKUP_PATH" and creating if missing"
-	[ ! -d "$BACKUP_PATH" ] && mkdir -p "$BACKUP_PATH"
+        echo "Checking for $BACKUP_PATH and creating if missing"
+        [ ! -d "$BACKUP_PATH" ] && mkdir -p "$BACKUP_PATH"
 }
 
 stopServices() {
@@ -22,38 +22,40 @@ startServices() {
 }
 
 # Settings
-BACKUP_PATH="/media/Backup/$(get_codename)/${HOSTNAME}"
-BACKUP_ANTAL="3"
-BACKUP_DATO=$(date +%d-%m-%Y)
 ARCHITECTURE=$(getconf LONG_BIT)
+BACKUP_DATO=$(date +%d-%m-%Y)
 HOSTNAME=$(hostname -s)
 VERSION_CODENAME=$(get_codename)
+BACKUP_PATH="/media/Backup/RPI-Backup/${HOSTNAME}/$(get_codename)${ARCHITECTURE}bits"
+BACKUP_ANTAL="3"
+
+# Finder automatisk boot-disken (/dev/mmcblk0, /dev/sda, /dev/nvme0n1 osv.)
+ROOT_PART=$(findmnt -n -o SOURCE /)
+BOOT_DISK="/dev/$(lsblk -no pkname "$ROOT_PART")"
 
 stopServices
 
 echo "Starting Backup"
 directory_check
-if [ -b "/dev/mmcblk0" ]; then
-echo "${HOSTNAME} is Backup from SD-Card"
- dd if=/dev/mmcblk0 | pv | dd of=${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img bs=1MB
- else
-echo "${HOSTNAME} is Backup from USB"
- dd if=/dev/sda | pv | dd of=${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img bs=1MB
+if [ -b "$BOOT_DISK" ]; then
+        echo "${HOSTNAME} is Backup from ${BOOT_DISK}"
+        PV_OPTS="-s $(blockdev --getsize64 "$BOOT_DISK")"
+        [ ! -t 1 ] && PV_OPTS="-q"
+        dd if="$BOOT_DISK" bs=4M | pv $PV_OPTS | dd of="${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img" bs=4M
+else
+        echo "FEJL: Kunne ikke finde boot-disken ($BOOT_DISK)"
+        exit 1
 fi
 echo
 
 # PiShrink
 echo "Starting PiShrink"
-if [ -b "/dev/mmcblk0" ]; then
- SDpishrink.sh ${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img
- else
- USBpishrink.sh ${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img
-fi
+pishrink.sh "${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits-${BACKUP_DATO}.img"
 echo
 
 # Delete if there are more than ${BACKUP_ANTAL}
-echo " Delete if there are more than $BACKUP_ANTAL"
- pushd ${BACKUP_PATH}; ls -tr ${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits* | head -n -${BACKUP_ANTAL} | xargs rm; popd
+echo "Delete if there are more than $BACKUP_ANTAL"
+pushd "${BACKUP_PATH}" >/dev/null && ls -tr "${BACKUP_PATH}/${HOSTNAME}${ARCHITECTURE}bits"* | head -n -${BACKUP_ANTAL} | xargs -r rm && popd >/dev/null
 echo
 
 startServices
