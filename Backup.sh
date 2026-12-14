@@ -26,7 +26,7 @@ ARCHITECTURE=$(getconf LONG_BIT)
 BACKUP_DATO=$(date +%d-%m-%Y)
 HOSTNAME=$(hostname -s)
 VERSION_CODENAME=$(get_codename)
-BACKUP_PATH="/media/Backup/RPI-Backup/${HOSTNAME}/$(get_codename)${ARCHITECTURE}bits"
+BACKUP_PATH="/media/Backup/${HOSTNAME}/$(get_codename)${ARCHITECTURE}bits"
 BACKUP_ANTAL="3"
 
 # Finder automatisk boot-disken (/dev/mmcblk0, /dev/sda, /dev/nvme0n1 osv.)
