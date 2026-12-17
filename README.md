@@ -25,6 +25,10 @@ The first thing you need to do is install pv. <br>
 - **6. sudo nano /etc/crontab** <br>
   Insert -> ``` 59 23 * * 1 root /usr/local/bin/Backup.sh ``` <br>
    **(Makes backup Monday at 23.59) Or look <a href="https://crontab.guru" target="_blank">here</a> and set your own crontab** <br>
+   
+- **7. Find the service you will stop** <br>
+  - 7a. Run **`systemctl list-units --type=service --state=running --no-pager`** <br>
+  - 7b. For example, Samba is **`smbd.service`**, so in **`Backup.sh`**, **`ALL_SERVICES=""`** should be **`ALL_SERVICES="smbd"`** <br>
 
 <br>
 <h2> Thanks </h2>
